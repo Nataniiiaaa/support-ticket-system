@@ -1,9 +1,9 @@
 const API = {
-  customers: '/api/customers.php',
-  ticketsList: '/tickets/list.php',
-  ticketsCreate: '/tickets/create.php',
-  ticketsUpdate: '/tickets/update.php',
-  ticketsDelete: '/tickets/delete.php',
+  customers: 'api/customers.php',
+  ticketsList: 'tickets/list.php',
+  ticketsCreate: 'tickets/create.php',
+  ticketsUpdate: 'tickets/update.php',
+  ticketsDelete: 'tickets/delete.php',
 };
 
 let editingId = null;
@@ -25,7 +25,7 @@ async function loadCustomerDropdown() {
     }
 
     select.innerHTML = '<option value="">-- Pilih Customer --</option>';
-    customers.forEach(c => {
+    customers.forEach((c) => {
       const opt = document.createElement('option');
       opt.value = c.id;
       opt.textContent = c.name; // textContent, BUKAN innerHTML -> aman dari XSS
@@ -58,7 +58,7 @@ async function loadTickets() {
     }
 
     tbody.innerHTML = '';
-    data.tickets.forEach(t => {
+    data.tickets.forEach((t) => {
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td>${t.id}</td>
