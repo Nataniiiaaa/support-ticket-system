@@ -12,8 +12,8 @@ define('DB_USER', 'root');
 define('DB_PASS', '');
 
 // --- Customer API (eksternal, master data) ---
-define('API_BASE_URL', 'https://contoh-base-url.test/api'); // GANTI saat hari-H
-define('API_TOKEN', 'GANTI_DENGAN_TOKEN_ASLI');              // GANTI saat hari-H
+define('API_BASE_URL', 'http://localhost:9000'); // GANTI saat hari-H
+define('API_TOKEN', 'test123');              // GANTI saat hari-H
 
 // --- Koneksi PDO ---
 function getDB(): PDO
