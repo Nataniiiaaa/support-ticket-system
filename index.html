@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Ticket Management</title>
+  <style>
+    body { font-family: sans-serif; max-width: 700px; margin: 40px auto; }
+    label { display: block; margin-top: 10px; }
+    input, select { width: 100%; padding: 6px; box-sizing: border-box; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    th, td { border: 1px solid #ccc; padding: 6px; text-align: left; }
+    button { margin-top: 12px; padding: 8px 16px; }
+    .error { color: #c00; }
+    .success { color: #080; }
+    .warning { color: #a60; }
+  </style>
+</head>
+<body>
+  <h1>Ticket Management</h1>
+  <p id="message"></p>
+
+  <form id="ticket-form">
+    <label>Customer
+      <select id="customer_id" name="customer_id" required></select>
+    </label>
+    <label>Subject
+      <input type="text" id="subject" name="subject" required>
+    </label>
+    <label>Priority
+      <select id="priority" name="priority" required>
+        <option value="low">Low</option>
+        <option value="medium" selected>Medium</option>
+        <option value="high">High</option>
+      </select>
+    </label>
+    <label>Status
+      <select id="status" name="status" required>
+        <option value="open" selected>Open</option>
+        <option value="in_progress">In Progress</option>
+        <option value="closed">Closed</option>
+      </select>
+    </label>
+    <button type="submit">Simpan Ticket</button>
+  </form>
+
+  <table>
+    <thead>
+      <tr><th>ID</th><th>Subject / Customer</th><th>Priority</th><th>Status</th><th>Aksi</th></tr>
+    </thead>
+    <tbody id="ticket-list"></tbody>
+  </table>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
