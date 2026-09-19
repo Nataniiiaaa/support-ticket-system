@@ -58,6 +58,7 @@ async function loadTickets() {
     }
 
     tbody.innerHTML = '';
+
     data.tickets.forEach((t, index) => {
       const tr = document.createElement('tr');
       tr.innerHTML = `

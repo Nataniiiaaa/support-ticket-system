@@ -9,6 +9,7 @@ function loadEnv(string $path): void {
     }
 }
 
+
 loadEnv(__DIR__ . '/.env');
 
 define('API_BASE_URL', getenv('API_BASE_URL'));
@@ -17,6 +18,7 @@ define('DB_HOST', getenv('DB_HOST'));
 define('DB_NAME', getenv('DB_NAME'));
 define('DB_USER', getenv('DB_USER'));
 define('DB_PASS', getenv('DB_PASS'));
+
 
 // --- Koneksi PDO ---
 function getDB(): PDO
