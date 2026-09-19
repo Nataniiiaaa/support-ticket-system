@@ -1,19 +1,22 @@
 <?php
-// ==========================================
-// KONFIGURASI
-// ==========================================
-// Bagian API_BASE_URL & API_TOKEN akan diisi ULANG saat hari-H
-// (penguji kasih base URL + token pas mulai test).
 
-// --- Database Lokal ---
-define('DB_HOST', 'localhost');
-define('DB_NAME', 'ticket_app');
-define('DB_USER', 'root');
-define('DB_PASS', '');
+function loadEnv(string $path): void {
+    if (!file_exists($path)) return;
+    foreach (file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+        if (str_starts_with(trim($line), '#')) continue; 
+        [$key, $value] = explode('=', $line, 2);
+        putenv(trim($key) . '=' . trim($value));
+    }
+}
 
-// --- Customer API (eksternal, master data) ---
-define('API_BASE_URL', 'https://contoh-base-url.test/api'); // GANTI saat hari-H
-define('API_TOKEN', 'GANTI_DENGAN_TOKEN_ASLI');              // GANTI saat hari-H
+loadEnv(__DIR__ . '/.env');
+
+define('API_BASE_URL', getenv('API_BASE_URL'));
+define('API_TOKEN', getenv('API_TOKEN'));
+define('DB_HOST', getenv('DB_HOST'));
+define('DB_NAME', getenv('DB_NAME'));
+define('DB_USER', getenv('DB_USER'));
+define('DB_PASS', getenv('DB_PASS'));
 
 // --- Koneksi PDO ---
 function getDB(): PDO
@@ -26,7 +29,7 @@ function getDB(): PDO
                 DB_USER,
                 DB_PASS,
                 [
-                    PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION, // biar error kelihatan, bukan silent fail
+                    PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION, // supaya error terlihat
                     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 ]
             );

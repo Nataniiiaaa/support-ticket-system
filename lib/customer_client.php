@@ -2,10 +2,6 @@
 require_once __DIR__ . '/../config.php';
 
 /**
- * Ambil LIST customer dari Customer API eksternal.
- * PENTING: token cuma dipakai DI SINI (server-side).
- * Browser/JS TIDAK PERNAH melihat token ini.
- *
  * @param array $params contoh: ['status' => 'active'] atau ['search' => 'budi']
  * @return array{ok: bool, data: mixed, error: ?string, http_code: int}
  */
@@ -33,7 +29,7 @@ function curlGetCustomerApi(string $url): array
             'Authorization: Bearer ' . API_TOKEN,
             'Accept: application/json',
         ],
-        CURLOPT_TIMEOUT => 8, // jangan biarin nunggu selamanya kalau API down
+        CURLOPT_TIMEOUT => 8, // timeout 8 detik
     ]);
 
     $response  = curl_exec($ch);

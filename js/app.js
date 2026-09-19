@@ -1,16 +1,16 @@
 const API = {
-  customers: '/api/customers.php',
-  ticketsList: '/tickets/list.php',
-  ticketsCreate: '/tickets/create.php',
-  ticketsUpdate: '/tickets/update.php',
-  ticketsDelete: '/tickets/delete.php',
+  customers: 'api/customers.php',
+  ticketsList: 'tickets/list.php',
+  ticketsCreate: 'tickets/create.php',
+  ticketsUpdate: 'tickets/update.php',
+  ticketsDelete: 'tickets/delete.php',
 };
 
 let editingId = null;
 
 async function loadCustomerDropdown() {
   const select = document.getElementById('customer_id');
-  select.innerHTML = '<option>Loading...</option>'; // loading state
+  select.innerHTML = '<option>Loading...</option>';
   select.disabled = true;
 
   try {
@@ -18,21 +18,21 @@ async function loadCustomerDropdown() {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Gagal memuat customer');
 
-    const customers = data.data || data; // fleksibel terhadap bentuk response API
+    const customers = data.data || data;
     if (!customers.length) {
-      select.innerHTML = '<option value="">(Tidak ada customer aktif)</option>'; // empty state
+      select.innerHTML = '<option value="">(Tidak ada customer aktif)</option>';
       return;
     }
 
     select.innerHTML = '<option value="">-- Pilih Customer --</option>';
-    customers.forEach(c => {
+    customers.forEach((c) => {
       const opt = document.createElement('option');
       opt.value = c.id;
-      opt.textContent = c.name; // textContent, BUKAN innerHTML -> aman dari XSS
+      opt.textContent = c.name;
       select.appendChild(opt);
     });
   } catch (err) {
-    select.innerHTML = '<option value="">(Gagal memuat customer)</option>'; // error state
+    select.innerHTML = '<option value="">(Gagal memuat customer)</option>';
     showMessage('error', 'Customer API error: ' + err.message);
   } finally {
     select.disabled = false;
@@ -58,16 +58,15 @@ async function loadTickets() {
     }
 
     tbody.innerHTML = '';
-    data.tickets.forEach(t => {
+    data.tickets.forEach((t, index) => {
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td>${t.id}</td>
+        <td>${index + 1}</td>
         <td class="subject-cell"></td>
         <td>${t.priority}</td>
         <td>${t.status}</td>
         <td><button data-edit="${t.id}">Edit</button> <button data-delete="${t.id}">Hapus</button></td>
       `;
-      // pakai textContent untuk data yang berasal dari user/API -> aman dari XSS
       tr.querySelector('.subject-cell').textContent = `${t.subject} — ${t.customer_name}`;
       tbody.appendChild(tr);
     });
@@ -112,6 +111,7 @@ document.getElementById('ticket-list').addEventListener('click', async (e) => {
     const t = await res.json();
     document.getElementById('customer_id').value = t.customer_id;
     document.getElementById('subject').value = t.subject;
+    document.getElementById('description').value = t.description || '';
     document.getElementById('priority').value = t.priority;
     document.getElementById('status').value = t.status;
     editingId = t.id;

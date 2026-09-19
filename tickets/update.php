@@ -4,7 +4,7 @@ require_once __DIR__ . '/../config.php';
 
 $db = getDB();
 
-// GET ?id=X -> ambil 1 ticket buat isi form edit
+// GET untuk ambil data ticket yang mau diedit
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $id = $_GET['id'] ?? '';
     $stmt = $db->prepare("SELECT * FROM tickets WHERE id = :id");
@@ -16,26 +16,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         echo json_encode(['error' => 'Ticket tidak ditemukan.']);
         exit;
     }
+
     echo json_encode($ticket);
     exit;
 }
 
-// POST -> update ticket
-// (dipakai POST bukan PUT beneran, karena form HTML native cuma support GET/POST.
-//  Ini cukup buat level junior; kalau mau "proper REST" bisa pakai method override.)
+// POST untuk update data tiket
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $id         = trim($_POST['id'] ?? '');
-    $customerId = trim($_POST['customer_id'] ?? '');
-    $subject    = trim($_POST['subject'] ?? '');
-    $priority   = trim($_POST['priority'] ?? '');
-    $status     = trim($_POST['status'] ?? '');
+    $id          = trim($_POST['id'] ?? '');
+    $customerId  = trim($_POST['customer_id'] ?? '');
+    $subject     = trim($_POST['subject'] ?? '');
+    $description = trim($_POST['description'] ?? '');
+    $priority    = trim($_POST['priority'] ?? '');
+    $status      = trim($_POST['status'] ?? '');
 
     $errors = [];
     if ($id === '')         $errors[] = 'ID ticket tidak valid.';
     if ($customerId === '') $errors[] = 'Customer wajib dipilih.';
     if ($subject === '')    $errors[] = 'Subject wajib diisi.';
     if (!in_array($priority, ['low', 'medium', 'high'], true)) $errors[] = 'Priority tidak valid.';
-    if (!in_array($status, ['open', 'in_progress', 'closed'], true)) $errors[] = 'Status tidak valid.';
+    if (!in_array($status, ['open', 'progress', 'closed'], true)) $errors[] = 'Status tidak valid.';
 
     if (!empty($errors)) {
         http_response_code(422);
@@ -44,16 +44,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     $stmt = $db->prepare(
-        "UPDATE tickets
-         SET customer_id = :customer_id, subject = :subject, priority = :priority, status = :status
+        "UPDATE tickets SET customer_id = :customer_id, subject = :subject, description = :description, priority = :priority, status = :status
          WHERE id = :id"
     );
     $stmt->execute([
-        ':id'          => $id,
         ':customer_id' => $customerId,
         ':subject'     => $subject,
+        ':description' => $description,
         ':priority'    => $priority,
         ':status'      => $status,
+        ':id'          => $id,
     ]);
 
     if ($stmt->rowCount() === 0) {

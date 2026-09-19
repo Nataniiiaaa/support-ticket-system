@@ -5,22 +5,19 @@ require_once __DIR__ . '/../lib/customer_client.php';
 
 try {
     $db = getDB();
-    $tickets = $db->query("SELECT * FROM tickets ORDER BY created_at DESC")->fetchAll();
+    $tickets = $db->query("SELECT * FROM tickets ORDER BY id DESC")->fetchAll();
 
-    // Ambil SEMUA customer sekali aja (bukan 1 API call per ticket!)
-    // Kalau ticket ada 50 baris, jangan panggil API 50x -- lambat & boros kuota.
-    $customerResult = fetchCustomers();
-    $customerMap = [];
+    // Ambil data customer dari API untuk setiap ticket
+    $customerResults = fetchCustomers();
+    $customers = [];
 
-    if ($customerResult['ok']) {
-        // NOTE: sesuaikan 'id' dan 'name' dengan struktur JSON asli
-        // dari Customer API yang dikasih penguji saat hari-H.
-        $list = $customerResult['data']['data'] ?? $customerResult['data'];
+    if ($customerResults['ok']) {
+        $list = $customerResults['data']['data'] ?? $customerResults['data'];
         foreach ($list as $c) {
-            $customerMap[$c['id']] = $c['name'] ?? '(nama tidak tersedia)';
+            $customerMap[$c['id']] = $c['name'] ?? '(Nama Tidak Tersedia)';
         }
     }
-
+    
     foreach ($tickets as &$t) {
         $t['customer_name'] = $customerMap[$t['customer_id']] ?? '(customer tidak ditemukan)';
     }
@@ -28,7 +25,7 @@ try {
     echo json_encode([
         'tickets' => $tickets,
         // dikirim ke frontend biar bisa dikasih tau "nama customer mungkin ga akurat"
-        'customer_api_warning' => $customerResult['ok'] ? null : $customerResult['error'],
+        'customer_api_warning' => $customerResults['ok'] ? null : $customerResults['error'],
     ]);
 } catch (PDOException $e) {
     http_response_code(500);
