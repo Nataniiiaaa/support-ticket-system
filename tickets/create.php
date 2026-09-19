@@ -8,12 +8,13 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-// --- Validasi SERVER-SIDE 
-$customerId = trim($_POST['customer_id'] ?? '');
-$subject    = trim($_POST['subject'] ?? '');
+$customerId  = trim($_POST['customer_id'] ?? '');
+$subject     = trim($_POST['subject'] ?? '');
 $description = trim($_POST['description'] ?? '');
-$priority   = trim($_POST['priority'] ?? '');
-$status     = trim($_POST['status'] ?? '');
+$priority    = trim($_POST['priority'] ?? '');
+$status      = trim($_POST['status'] ?? '');
+$assignedTo  = trim($_POST['assigned_to'] ?? '');
+$resolution  = trim($_POST['resolution'] ?? '');
 
 $errors = [];
 if ($customerId === '') $errors[] = 'Customer wajib dipilih.';
@@ -27,11 +28,14 @@ if (!empty($errors)) {
     exit;
 }
 
+// closed_at otomatis keisi KALAU ticket langsung dibuat dengan status "closed"
+$closedAt = ($status === 'closed') ? date('Y-m-d H:i:s') : null;
+
 try {
     $db = getDB();
     $stmt = $db->prepare(
-        "INSERT INTO tickets (customer_id, subject, description, priority, status)
-         VALUES (:customer_id, :subject, :description, :priority, :status)"
+        "INSERT INTO tickets (customer_id, subject, description, priority, status, assigned_to, resolution, closed_at)
+         VALUES (:customer_id, :subject, :description, :priority, :status, :assigned_to, :resolution, :closed_at)"
     );
     $stmt->execute([
         ':customer_id' => $customerId,
@@ -39,6 +43,9 @@ try {
         ':description' => $description,
         ':priority'    => $priority,
         ':status'      => $status,
+        ':assigned_to' => $assignedTo !== '' ? $assignedTo : null,
+        ':resolution'  => $resolution !== '' ? $resolution : null,
+        ':closed_at'   => $closedAt,
     ]);
 
     echo json_encode(['success' => true, 'id' => $db->lastInsertId()]);

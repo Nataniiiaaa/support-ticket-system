@@ -7,6 +7,7 @@ const API = {
 };
 
 let editingId = null;
+let currentPage = 1;
 
 async function loadCustomerDropdown() {
   const select = document.getElementById('customer_id');
@@ -39,12 +40,26 @@ async function loadCustomerDropdown() {
   }
 }
 
+function getFilterQuery() {
+  const search = document.getElementById('filter-search').value.trim();
+  const status = document.getElementById('filter-status').value;
+  const priority = document.getElementById('filter-priority').value;
+
+  const params = new URLSearchParams();
+  if (search) params.set('search', search);
+  if (status) params.set('status', status);
+  if (priority) params.set('priority', priority);
+  params.set('page', currentPage);
+
+  return params.toString();
+}
+
 async function loadTickets() {
   const tbody = document.getElementById('ticket-list');
-  tbody.innerHTML = '<tr><td colspan="5">Loading...</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="6">Loading...</td></tr>';
 
   try {
-    const res = await fetch(API.ticketsList);
+    const res = await fetch(`${API.ticketsList}?${getFilterQuery()}`);
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Gagal memuat ticket');
 
@@ -53,28 +68,61 @@ async function loadTickets() {
     }
 
     if (!data.tickets.length) {
-      tbody.innerHTML = '<tr><td colspan="5">Belum ada ticket.</td></tr>';
-      return;
+      tbody.innerHTML = '<tr><td colspan="6">Tidak ada ticket yang cocok.</td></tr>';
+    } else {
+      tbody.innerHTML = '';
+      data.tickets.forEach((t, index) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${index + 1}</td>
+          <td class="subject-cell"></td>
+          <td>${t.priority}</td>
+          <td>${t.status}</td>
+          <td class="assigned-cell"></td>
+          <td><button data-edit="${t.id}">Edit</button> <button data-delete="${t.id}">Hapus</button></td>
+        `;
+        tr.querySelector('.subject-cell').textContent = `${t.subject} — ${t.customer_name}`;
+        tr.querySelector('.assigned-cell').textContent = t.assigned_to || '-';
+        tbody.appendChild(tr);
+      });
     }
 
-    tbody.innerHTML = '';
-
-    data.tickets.forEach((t, index) => {
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td>${index + 1}</td>
-        <td class="subject-cell"></td>
-        <td>${t.priority}</td>
-        <td>${t.status}</td>
-        <td><button data-edit="${t.id}">Edit</button> <button data-delete="${t.id}">Hapus</button></td>
-      `;
-      tr.querySelector('.subject-cell').textContent = `${t.subject} — ${t.customer_name}`;
-      tbody.appendChild(tr);
-    });
+    renderPagination(data.pagination);
   } catch (err) {
-    tbody.innerHTML = `<tr><td colspan="5">Error: ${err.message}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6">Error: ${err.message}</td></tr>`;
   }
 }
+
+function renderPagination(pagination) {
+  const el = document.getElementById('pagination-info');
+  if (!pagination) { el.textContent = ''; return; }
+
+  el.textContent = `Halaman ${pagination.page} dari ${pagination.total_pages} (${pagination.total_rows} ticket)`;
+  document.getElementById('btn-prev').disabled = pagination.page <= 1;
+  document.getElementById('btn-next').disabled = pagination.page >= pagination.total_pages;
+}
+
+document.getElementById('btn-prev').addEventListener('click', () => {
+  if (currentPage > 1) { currentPage--; loadTickets(); }
+});
+
+document.getElementById('btn-next').addEventListener('click', () => {
+  currentPage++;
+  loadTickets();
+});
+
+document.getElementById('btn-filter').addEventListener('click', () => {
+  currentPage = 1; // filter baru -> balik ke halaman 1
+  loadTickets();
+});
+
+document.getElementById('filter-search').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    currentPage = 1;
+    loadTickets();
+  }
+});
 
 document.getElementById('ticket-form').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -115,6 +163,8 @@ document.getElementById('ticket-list').addEventListener('click', async (e) => {
     document.getElementById('description').value = t.description || '';
     document.getElementById('priority').value = t.priority;
     document.getElementById('status').value = t.status;
+    document.getElementById('assigned_to').value = t.assigned_to || '';
+    document.getElementById('resolution').value = t.resolution || '';
     editingId = t.id;
   }
 });
