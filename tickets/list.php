@@ -2,6 +2,7 @@
 header('Content-Type: application/json');
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../lib/customer_client.php';
+require __DIR__ . '/../guard/guard_api.php';
 
 try {
     $db = getDB();

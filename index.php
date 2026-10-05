@@ -1,4 +1,4 @@
-<?php require 'guard.php'; ?>
+<?php require 'guard/guard.php'; ?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -78,7 +78,11 @@
   <div class="container">
     <h1>Ticket Management</h1>
     <p class="subtitle">Kelola dan monitor customer ticket.</p>
-    <p>Login sebagai: <strong><?= htmlspecialchars($_SESSION['user_name']) ?></strong> (<?= htmlspecialchars($_SESSION['role']) ?>) — <a href="logout.php">Logout</a></p> 
+    <p>Login sebagai: <strong><?= htmlspecialchars($_SESSION['user_name']) ?></strong> (<?= htmlspecialchars($_SESSION['role']) ?>)
+      <?php if ($_SESSION['role'] === 'admin'): ?>
+        — <a href="manage-users.php">Kelola User</a>
+      <?php endif; ?>
+        — <a href="logout.php">Logout</a></p>
     <p id="message"></p>
 
     <div class="card">

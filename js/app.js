@@ -151,10 +151,18 @@ document.getElementById('ticket-list').addEventListener('click', async (e) => {
     if (!confirm('Hapus ticket ini?')) return;
     const formData = new FormData();
     formData.append('id', e.target.dataset.delete);
-    await fetch(API.ticketsDelete, { method: 'POST', body: formData });
+
+    const res = await fetch(API.ticketsDelete, { method: 'POST', body: formData });
+    const data = await res.json();
+
+    if (!res.ok) {
+      showMessage('error', data.error || 'Gagal menghapus ticket.');
+      return;
+    }
+    showMessage('success', 'Ticket dihapus.');
     loadTickets();
   }
-
+  
   if (e.target.dataset.edit) {
     const res = await fetch(`${API.ticketsUpdate}?id=${e.target.dataset.edit}`);
     const t = await res.json();

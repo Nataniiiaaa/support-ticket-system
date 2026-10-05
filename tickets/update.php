@@ -1,6 +1,7 @@
 <?php
 header('Content-Type: application/json');
 require_once __DIR__ . '/../config.php';
+require __DIR__ . '/../guard/guard_api.php';
 
 $db = getDB();
 
@@ -42,43 +43,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    // Cek closed_at yang lama, biar nggak "reset jam" tiap kali di-edit padahal statusnya tetap closed
+    // Pastikan ticket ada, sekaligus ambil closed_at lama biar nggak "reset jam" tiap di-edit
     $existing = $db->prepare("SELECT closed_at FROM tickets WHERE id = :id");
     $existing->execute([':id' => $id]);
-    $currentClosedAt = $existing->fetchColumn();
+    $row = $existing->fetch();
+
+    if (!$row) {
+        http_response_code(404);
+        echo json_encode(['error' => 'Ticket tidak ditemukan.']);
+        exit;
+    }
 
     if ($status === 'closed') {
-        $closedAt = $currentClosedAt ?: date('Y-m-d H:i:s');
+        $closedAt = $row['closed_at'] ?: date('Y-m-d H:i:s');
     } else {
         $closedAt = null; // status dibuka lagi -> closed_at direset
     }
 
-    $stmt = $db->prepare(
-        "UPDATE tickets
-         SET customer_id = :customer_id, subject = :subject, description = :description,
-             priority = :priority, status = :status, assigned_to = :assigned_to,
-             resolution = :resolution, closed_at = :closed_at
-         WHERE id = :id"
-    );
-    $stmt->execute([
-        ':id'          => $id,
-        ':customer_id' => $customerId,
-        ':subject'     => $subject,
-        ':description' => $description,
-        ':priority'    => $priority,
-        ':status'      => $status,
-        ':assigned_to' => $assignedTo !== '' ? $assignedTo : null,
-        ':resolution'  => $resolution !== '' ? $resolution : null,
-        ':closed_at'   => $closedAt,
-    ]);
+    try {
+        $stmt = $db->prepare(
+            "UPDATE tickets
+             SET customer_id = :customer_id, subject = :subject, description = :description,
+                 priority = :priority, status = :status, assigned_to = :assigned_to,
+                 resolution = :resolution, closed_at = :closed_at
+             WHERE id = :id"
+        );
+        $stmt->execute([
+            ':id'          => $id,
+            ':customer_id' => $customerId,
+            ':subject'     => $subject,
+            ':description' => $description,
+            ':priority'    => $priority,
+            ':status'      => $status,
+            ':assigned_to' => $assignedTo !== '' ? $assignedTo : null,
+            ':resolution'  => $resolution !== '' ? $resolution : null,
+            ':closed_at'   => $closedAt,
+        ]);
 
-    if ($stmt->rowCount() === 0) {
-        http_response_code(404);
-        echo json_encode(['error' => 'Ticket tidak ditemukan atau tidak ada perubahan.']);
-        exit;
+        echo json_encode(['success' => true]);
+    } catch (PDOException $e) {
+        http_response_code(500);
+        echo json_encode(['error' => 'Gagal mengupdate ticket.']);
     }
-
-    echo json_encode(['success' => true]);
     exit;
 }
 
