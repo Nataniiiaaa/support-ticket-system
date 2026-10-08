@@ -3,6 +3,7 @@
 // JS -> api/customers.php (sini) -> Customer API asli (pakai token di server).
 header('Content-Type: application/json');
 require_once __DIR__ . '/../lib/customer_client.php';
+require __DIR__ . '/../guard/guard_api.php';
 
 // Cuma forward parameter yang memang diizinkan
 $allowedParams = ['status', 'search'];
