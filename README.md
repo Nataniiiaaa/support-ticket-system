@@ -1,65 +1,136 @@
-# Ticket Management — Skeleton Belajar
+# Ticket Management System
 
-Ini **bukan jawaban lengkap test**, tapi skeleton yang menunjukkan pola/alur yang dituntut kisi-kisi.
-Baca bagian "Catatan Kritis" di bawah — itu bagian paling penting.
+A web-based ticket management app for support staff, built with **PHP Native** and **MySQL**.
+Ticket data is stored locally, while customer data lives in a **separate system** and is pulled through a **REST API** (see [customer-api](https://github.com/Nataniiiaaa/customer_api_practice)).
 
-## Struktur
+Staff and admins log in to create, track, and resolve customer tickets. Customers do not log in to this system.
+
+## Features
+
+- **Authentication**: session-based login with hashed passwords (`password_hash` / `password_verify`)
+- **Role-based access**: `admin` and `staff`
+  - Admins can manage users and delete tickets
+  - Staff can create, view, and update tickets
+- **Ticket CRUD**: subject, description, priority, status, assignee, resolution notes, and an automatic `closed_at` timestamp
+- **Search, filter, and pagination**: search by subject, filter by status and priority, 10 tickets per page
+- **Customer data from an external REST API**: customer dropdown and customer names in the ticket list
+- **Error handling**: API timeouts and 401 / 404 / 422 / 500 responses produce clear messages, and the ticket list still loads if the Customer API is down
+
+## Architecture
 
 ```
-config.php              -> koneksi DB + konstanta API (GANTI saat hari-H)
-lib/customer_client.php -> fungsi cURL ke Customer API (pegang token di sini)
-api/customers.php       -> endpoint LOKAL yang dipanggil JS (proxy, token nggak keluar ke browser)
-tickets/create.php      -> INSERT ticket (prepared statement + validasi server)
-tickets/list.php        -> SELECT ticket + join nama customer dari API
-tickets/update.php      -> GET (ambil 1 ticket) & POST (update)
-tickets/delete.php      -> DELETE ticket
-index.html + js/app.js  -> UI + fetch, loading/empty/error state
-sql/schema.sql          -> struktur tabel tickets
+Browser (JS fetch)
+   │  calls local endpoints only
+   ▼
+PHP backend ──────────────► MySQL (tickets, users)
+   │
+   │  server-side cURL + Bearer token
+   ▼
+Customer API (separate system)
 ```
 
-## Cara jalanin
+**Why a server-side proxy?** The browser never calls the Customer API directly. `api/customers.php` checks the user's session, forwards only allowed parameters (`status`, `search`), and attaches the API token on the server. This keeps the token out of the browser's DevTools.
 
-1. Buat database, lalu import `sql/schema.sql`:
-   ```
-   mysql -u root -p ticket_app < sql/schema.sql
-   ```
-2. Isi `config.php` — DB_HOST/DB_NAME/DB_USER/DB_PASS sesuai environment kamu.
-3. Saat hari-H, ganti `API_BASE_URL` dan `API_TOKEN` di `config.php` dengan yang dikasih penguji.
-4. Jalankan PHP built-in server dari root folder ini:
-   ```
-   php -S localhost:8000
-   ```
-5. Buka `http://localhost:8000`.
+**Why is `customer_id` not a foreign key?** Customers belong to another system with its own database, so referential integrity cannot be enforced across systems. The ticket table stores the customer ID as a reference, and names are resolved through the API.
 
-## Catatan Kritis (baca ini!)
+## Security
 
-1. **Field API belum pasti.** Di `tickets/list.php` dan `js/app.js`, gue asumsikan field API-nya
-   `id` dan `name`. Begitu dikasih dokumentasi/response asli saat test, **cek dulu** bentuk JSON-nya
-   pakai curl/Postman sebelum ngoding lanjut — jangan asumsi field sama kayak di sini.
+| Concern                 | Approach                                                                         |
+| ----------------------- | -------------------------------------------------------------------------------- |
+| SQL injection           | PDO prepared statements for all queries                                          |
+| Password storage        | `password_hash()` (bcrypt)                                                       |
+| API token exposure      | Token stored in `.env` and used only on the server                               |
+| Unauthorized access     | Session guards: `401` when not logged in, `403` when the role is insufficient    |
+| XSS in the ticket table | User-provided text is rendered with `textContent`                                |
+| Invalid input           | Validation on both the client (HTML `required`) and the server (`422` responses) |
 
-2. **Kenapa proxy (`api/customers.php`), bukan JS fetch langsung ke Customer API?**
-   Karena kalau JS fetch langsung ke API luar sambil nyelipin Bearer Token di header,
-   token itu **kelihatan di DevTools/Network tab** siapa aja yang buka browser. Makanya token
-   cuma boleh dipegang PHP (server-side), dan JS cuma manggil endpoint lokal kamu.
+## Tech Stack
 
-3. **`tickets/list.php` fetch semua customer sekali**, bukan 1 API call per baris ticket.
-   Ini penting — kalau ticket ada 100 baris dan API dipanggil 100x, selain lambat, kemungkinan
-   besar bakal kena rate limit atau timeout pas didemokan.
+PHP 8 (Native, PDO, cURL) · MySQL · JavaScript (Fetch API) · HTML/CSS
 
-4. **Update pakai POST, bukan PUT beneran.** HTML form native cuma support GET/POST. Ini cukup
-   untuk level junior sesuai target di kisi-kisi, tapi kalau ditanya pas interview, jelasin kamu
-   tahu bedanya dan ini trade-off yang disengaja, bukan karena nggak tahu REST.
+## Project Structure
 
-5. **Validasi selalu dobel**: di JS (`required` di HTML) untuk UX cepat, DAN di PHP
-   (`tickets/create.php`, `update.php`) karena validasi JS bisa dibypass (misal orang matiin JS
-   atau langsung curl ke endpoint-nya).
+```
+config.php                  # loads .env, PDO connection
+login.php / logout.php      # authentication
+index.php + js/app.js       # main UI: ticket form, list, filters, pagination
+manage-users.php            # admin only: add users
+guard/
+  guard.php                 # page guard (redirects to login)
+  guard_admin.php           # admin-only page guard (403)
+  guard_api.php             # JSON endpoint guard (401)
+api/customers.php           # proxy to the Customer API
+lib/customer_client.php     # cURL client + error handling
+tickets/                    # create, list, update, delete endpoints
+mock-api/index.php          # mock Customer API for local testing
+sql/schema.sql              # database schema
+```
 
-6. **Yang belum ada di skeleton ini** (kamu perlu tambahin sendiri / jadi bahan diskusi interview):
-   - CSRF protection — biasanya di luar scope junior test, tapi bagus disebut kalau ditanya.
-   - Pagination di list ticket — kalau data banyak, bakal jadi masalah performa.
-   - `API_TOKEN` idealnya dari environment variable, bukan hardcoded di `config.php` — di sini
-     disederhanakan biar gampang dibaca buat belajar.
+## Getting Started
 
-7. **Git**: jangan cuma commit sekali di akhir. Commit per tahap (misal: "add ticket schema",
-   "add customer API proxy", "add ticket CRUD", "add frontend fetch + validation") — ini dinilai
-   eksplisit di kisi-kisi (5%).
+### 1. Create the database
+
+```bash
+mysql -u root -p -e "CREATE DATABASE ticket_app"
+mysql -u root -p ticket_app < sql/schema.sql
+```
+
+### 2. Configure environment variables
+
+```bash
+cp .env.example .env
+```
+
+Fill in `.env`:
+
+```
+DB_HOST=localhost
+DB_NAME=ticket_app
+DB_USER=root
+DB_PASS=
+API_BASE_URL=http://localhost:9000
+API_TOKEN=apitokennyapa123contoh
+```
+
+### 3. Create the first admin account
+
+Generate a password hash:
+
+```bash
+php -r "echo password_hash('your_password', PASSWORD_DEFAULT);"
+```
+
+Insert the admin user:
+
+```sql
+INSERT INTO users (name, email, password_hash, role)
+VALUES ('Admin', 'admin@example.com', '<paste_hash_here>', 'admin');
+```
+
+Additional staff and admin accounts can then be added from **Kelola User** in the app.
+
+### 4. Run the Customer API
+
+Use either the real [customer-api](https://github.com/Nataniiiaaa/customer_api_practice) or the included mock:
+
+```bash
+php -S localhost:9000 mock-api/index.php
+```
+
+The mock API expects the token `test123`.
+
+### 5. Run the app
+
+```bash
+php -S localhost:8000
+```
+
+Open `http://localhost:8000` and log in with the admin account.
+
+## Known Limitations & Next Steps
+
+- Add CSRF tokens to forms
+- Regenerate the session ID after login
+- Validate that a customer exists in the Customer API before saving a ticket
+- Hide admin-only actions (such as delete) from staff in the UI (already blocked on the server)
+- Updates use `POST` because native HTML forms only support GET/POST; a full REST version would use `PUT`/`DELETE`
