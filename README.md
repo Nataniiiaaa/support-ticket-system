@@ -1,7 +1,7 @@
 # Ticket Management System
 
 A web-based ticket management app for support staff, built with **PHP Native** and **MySQL**.
-Ticket data is stored locally, while customer data lives in a **separate system** and is pulled through a **REST API** (see [customer-api](https://github.com/Nataniiiaaa/customer_api_practice)).
+Ticket data is stored locally, while customer data lives in a **separate system** and is pulled through a **REST API** (see [customer-api-laravel](https://github.com/Nataniiiaaa/customer-api-laravel)).
 
 Staff and admins log in to create, track, and resolve customer tickets. Customers do not log in to this system.
 
@@ -89,7 +89,7 @@ DB_NAME=ticket_app
 DB_USER=root
 DB_PASS=
 API_BASE_URL=http://localhost:9000
-API_TOKEN=apitokennyapa123contoh
+API_TOKEN=test123
 ```
 
 ### 3. Create the first admin account
@@ -111,7 +111,7 @@ Additional staff and admin accounts can then be added from **Kelola User** in th
 
 ### 4. Run the Customer API
 
-Use either the real [customer-api](https://github.com/Nataniiiaaa/customer_api_practice) or the included mock:
+Use the included mock API (default):
 
 ```bash
 php -S localhost:9000 mock-api/index.php
@@ -119,13 +119,20 @@ php -S localhost:9000 mock-api/index.php
 
 The mock API expects the token `test123`.
 
+Or use the real [customer-api-laravel](https://github.com/Nataniiiaaa/customer-api-laravel) (runs on port 8000). In that case, set in `.env`:
+
+```
+API_BASE_URL=http://localhost:8000/api
+API_TOKEN=<the API_TOKEN set in customer-api-laravel>
+```
+
 ### 5. Run the app
 
 ```bash
-php -S localhost:8000
+php -S localhost:8080
 ```
 
-Open `http://localhost:8000` and log in with the admin account.
+Open `http://localhost:8080` and log in with the admin account.
 
 ## Known Limitations & Next Steps
 
